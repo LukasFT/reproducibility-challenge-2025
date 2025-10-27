@@ -25,3 +25,10 @@ Install a package:
 ```bash
 uv add [--dev] <package>
 ```
+
+
+## Running scripts
+
+```bash
+python -m cli --help
+```

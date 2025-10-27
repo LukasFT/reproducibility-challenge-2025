@@ -1,6 +1,6 @@
 """
 Usage:
-> python cli.py --help
+> python -m cli --help
 
 """
 
@@ -11,8 +11,8 @@ app = typer.Typer()
 
 
 @app.command()
-def hello(name: str = typer.Argument(..., help="Your name")) -> None:
-    typer.echo(f"Hello, {name}")
+def table2(name: str = typer.Argument(..., help="Your name")) -> None:
+    print(f"Hello {name}")
 
 
 if __name__ == "__main__":
