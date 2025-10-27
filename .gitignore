@@ -226,3 +226,7 @@ pyrightconfig.json
 notebooks/playground/
 !notebooks/playground/.gitkeep
 playground.py
+data/**/*
+!data/.gitkeep
+!data/huggingface-cache
+!data/huggingface-cache/.gitkeep

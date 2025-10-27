@@ -7,16 +7,16 @@ Usage:
 # noqa: ANN201
 import typer
 
-from reproducibility_challenge.data import load_datasets
+from reproducibility_challenge.data import load_data
 
 app = typer.Typer()
 
 
 @app.command()
 def table2() -> None:
-    data = load_datasets()
-    print("MNLI samples:", len(data["mnli"]))
-    print("SST2 samples:", len(data["sst2"]))
+    data, metadata = load_data()
+    print("MNLI samples:", len(data["mnli"]["train"]))
+    print("SST2 samples:", len(data["sst2"]["train"]))
 
 
 if __name__ == "__main__":
