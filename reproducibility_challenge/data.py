@@ -17,7 +17,7 @@ DATASET_METADATA = {
 }
 
 
-def load_data(task: str, model_name: str = "roberta-base", max_length: int = 512) -> tuple[datasets.DatasetDict, dict]:
+def load_data(task: str, max_length: int = 512) -> tuple[datasets.DatasetDict, dict]:
     """Load and preprocess dataset for a given task."""
     assert task in DATASET_METADATA
 
@@ -32,7 +32,7 @@ def load_data(task: str, model_name: str = "roberta-base", max_length: int = 512
     )
     ds = ds.filter(lambda x: x["label"] != -1)
 
-    tokenizer = transformers.AutoTokenizer.from_pretrained(model_name)  # RoBERTa tokenizer (no token_type_ids needed)
+    tokenizer = transformers.AutoTokenizer.from_pretrained("roberta-base")
 
     def _tok(batch):  # noqa: ANN001, ANN202
         batch_inputs = [batch[col] for col in cols]
@@ -48,7 +48,6 @@ def load_data(task: str, model_name: str = "roberta-base", max_length: int = 512
         "label_map": DATASET_METADATA[task]["labels"],
         "tokenizer": tokenizer,
         "task_name": task,
-        "model_name": model_name,
         "text_fields": cols,
         "max_length": max_length,
     }
