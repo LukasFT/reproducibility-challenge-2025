@@ -30,5 +30,5 @@ uv add [--dev] <package>
 ## Running scripts
 
 ```bash
-python -m cli --help
+python -m main --help
 ```
