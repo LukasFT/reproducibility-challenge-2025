@@ -17,22 +17,8 @@ DATASET_METADATA = {
 }
 
 
-def load_data(
-    task: str | None = None, model_name: str = "roberta-base", max_length: int = 512
-) -> tuple[datasets.DatasetDict, dict]:
-    """Load and preprocess dataset(s) for a given task. If no task is specified, load all datasets."""
-
-    # If no task is specified, load all datasets
-    if task is None:
-        dss = {}
-        metas = {}
-        for task in DATASET_METADATA:
-            ds, meta = load_data(task, model_name=model_name, max_length=max_length)
-            dss[task] = ds
-            metas[task] = meta
-        return dss, metas
-
-    # Load specific dataset:
+def load_data(task: str, model_name: str = "roberta-base", max_length: int = 512) -> tuple[datasets.DatasetDict, dict]:
+    """Load and preprocess dataset for a given task."""
     assert task in DATASET_METADATA
 
     dataset_name = DATASET_METADATA[task]["hf_repo"]
@@ -58,6 +44,7 @@ def load_data(
     ds.set_format(type="torch")
 
     meta = {
+        "task": task,
         "label_map": DATASET_METADATA[task]["labels"],
         "tokenizer": tokenizer,
         "task_name": task,
