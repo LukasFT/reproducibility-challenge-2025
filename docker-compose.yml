@@ -10,6 +10,10 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - .:/app
+      - ./data/huggingface-cache:/cache/huggingface
+    environment:
+      # Set a single HuggingFace cache root (affects datasets + hub)
+      HF_HOME: /cache/huggingface
 
   # If you need to run your application with GPU/CUDA support:
   # > docker-compose up --profile=gpu
