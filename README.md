@@ -13,9 +13,17 @@ Pre-requisites:
 - VS Code
 - DevContainer Extension
 
-Running:
+## Running scripts
 
-1. TODO
+To reproduce the study, run:
+```bash
+python -m main
+```
+
+For more help, run:
+```bash
+python -m main --help
+```
 
 
 ## Developing
@@ -27,8 +35,3 @@ uv add [--dev] <package>
 ```
 
 
-## Running scripts
-
-```bash
-python -m main --help
-```
