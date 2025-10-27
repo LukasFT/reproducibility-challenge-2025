@@ -1,11 +1,15 @@
-from reproducibility_challenge.data import load_datasets
+from reproducibility_challenge.data import load_data
 
 
-def test_will_load_datasets():
-    data = load_datasets()
-    assert "sst2" in data
-    assert all(label in [0, 1, 2] for label in data["sst2"]["label"])  # 0: entailment, 1: neutral, 2: contradiction
-    {"sentence", "label"}.issubset(data["sst2"].features.keys())
+def test_will_load_mnli():
+    mnli, mnli_meta = load_data("mnli")
+    assert "train" in mnli
+    assert "validation" in mnli
+    assert {"input_ids", "attention_mask", "labels"}.issubset(mnli["train"].column_names)
 
-    assert "mnli" in data
-    assert all(label in [0, 1] for label in data["mnli"]["label"])  # 0: negative, 1: positive
+
+def test_will_load_sst2():
+    sst2, sst2_meta = load_data("sst2")
+    assert "train" in sst2
+    assert "validation" in sst2
+    assert {"input_ids", "attention_mask", "labels"}.issubset(sst2["train"].column_names)
