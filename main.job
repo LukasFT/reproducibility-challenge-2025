@@ -1,0 +1,45 @@
+#!/bin/bash
+#SBATCH --job-name=main-reproduce-apptainer
+#SBATCH --output=data/output/job.%j.out
+#SBATCH --cpus-per-task=8
+#SBATCH --gres=gpu:1
+#SBATCH --gres-flags=enforce-binding
+#SBATCH --time=10:00:00
+#SBATCH --partition=acltr
+##scavenge
+# Optionally pick GPU types, e.g. uncomment next line:
+#SBATCH --constraint="gpu_v100|gpu_rtx8000|gpu_a100_40gb"
+
+set -Eeuo pipefail
+trap 'echo "[FATAL] $BASH_SOURCE:$LINENO: command failed. See output above." >&2' ERR
+
+echo "Running on $(hostname)"
+echo "CUDA visible: $CUDA_VISIBLE_DEVICES"
+
+# Use persistent caches (avoid repeated downloads)
+export WORKSPACE=/workspace
+export HF_HOME_HOST=./data/huggingface-cache
+export HF_HOME=$WORKSPACE/data/huggingface-cache
+mkdir -p "$HF_HOME_HOST"
+
+# Mount current project dir inside container at $WORKSPACE
+# Mount HF caches as well
+BINDINGS="-B $PWD:$WORKSPACE -B $HF_HOME_HOST:$HF_HOME"
+
+# First run: install deps in an ephemeral venv dir under the mounted project to avoid polluting the image
+# (Apptainer containers are read-only; we install to $WORKSPACE/.venv)
+apptainer exec --nv $BINDINGS /opt/itu/containers/pytorchtransformers/pytorch-24.07-py3-transformers.sif bash -lc '
+    set -Eeuo pipefail
+    trap "echo \"[FATAL] inner-shell: line \$LINENO failed\" >&2" ERR
+
+    cd $WORKSPACE
+    python -V
+    if [ ! -d .venv ]; then
+        python -m venv .venv
+    fi
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    pip install -r hpc-requirements.txt
+    echo "Dependencies installed. Running script"
+    python -u -m main
+'
