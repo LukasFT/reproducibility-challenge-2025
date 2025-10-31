@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import datetime
 import typer
+import torch
 
 from reproducibility_challenge.data import load_data
 from reproducibility_challenge.train import train_adapters_model, train_full_model
@@ -28,6 +29,9 @@ def table2(
     start_time = datetime.datetime.now()
     seeds = [start_seed + i for i in range(n_repeats)]  # Different seed per repeat
     results = []
+
+    print("Using device:", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
+
     for task in tasks:
         print(f"=== Task: {task} ===")
 
