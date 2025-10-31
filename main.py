@@ -8,6 +8,7 @@ Usage:
 from pathlib import Path
 
 import pandas as pd
+import datetime
 import typer
 
 from reproducibility_challenge.data import load_data
@@ -22,8 +23,10 @@ def table2(
     methods: list[str] = typer.Option(["full", "adapters", "prefix", "lora", "mam"], help="Methods to run."),
     n_repeats: int = typer.Option(5, help="Number of repeats per task/method."),
     base_output_dir: Path = typer.Option("./data/results", help="Base output directory."),
+    start_seed: int = typer.Option(42, help="Starting random seed.")
 ) -> None:
-    seeds = [42 + i for i in range(n_repeats)]  # Different seed per repeat
+    start_time = datetime.datetime.now()
+    seeds = [start_seed + i for i in range(n_repeats)]  # Different seed per repeat
     results = []
     for task in tasks:
         print(f"=== Task: {task} ===")
@@ -60,10 +63,24 @@ def table2(
 
                 results.append({"task": task, "method": method, "repnum": repnum, **model_meta["metrics"]})
 
+                print("=== Summary so far ===")
+                _summarize_results(base_output_dir, start_time, results)
+
     print("=== Summary ===")
-    results = pd.DataFrame(results)
-    results.to_csv(base_output_dir / "results_table2.csv", index=False)
-    print(results)
+    _summarize_results(base_output_dir, start_time, results)
+
+
+def _summarize_results(base_output_dir: Path, start_time: datetime.datetime, results: list[dict]) -> pd.DataFrame:
+    results_df = pd.DataFrame(results)
+    save_to = base_output_dir / f"results_table2-{start_time.strftime('%Y%m%d-%H%M%S')}.csv"
+    if not base_output_dir.exists():
+        base_output_dir.mkdir(parents=True, exist_ok=True)
+    if save_to.exists():
+        save_to.unlink()
+    results_df.to_csv(save_to, index=False)
+    print(f"Results saved to: {save_to}")
+    print(results_df)
+    return results_df
 
 
 if __name__ == "__main__":
