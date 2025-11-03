@@ -17,7 +17,6 @@ def train_adapters_model(
 ) -> tuple[transformers.AutoModelForSequenceClassification, dict]:
     _set_seed(seed)
 
-    adapter_args = _get_adapter_config(adapter_name)
     model = adapters.AutoAdapterModel.from_pretrained("roberta-base")
 
     model.add_classification_head(model_id, num_labels=len(dataset_meta["label_map"]))

@@ -19,6 +19,30 @@ from reproducibility_challenge.train import train_adapters_model, train_full_mod
 app = typer.Typer()
 
 
+def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
+    """Add an adapter to the model based on the specified method and arguments."""
+
+    if adapter_name == "adapters":
+        raise NotImplementedError("Find the parameters")  # TODO
+        # return
+
+    if adapter_name == "prefix":
+        raise NotImplementedError("Find the parameters")
+        return adapters.PrefixTuningConfig()
+
+    if adapter_name == "lora":
+        # raise NotImplementedError("Find the parameters")
+        return adapters.LoRAConfig(
+            r=16,
+        )
+
+    if adapter_name == "mam":
+        raise NotImplementedError("Find the parameters")
+        return adapters.MAMConfig()
+
+    raise ValueError(f"Invalid adapter method: {adapter_name}")
+
+
 @app.command()
 def table2(
     tasks: list[str] = typer.Option(["mnli", "sst2"], help="Tasks to run."),
@@ -88,28 +112,6 @@ def _summarize_results(base_output_dir: Path, start_time: datetime.datetime, res
     return results_df
 
 
-def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
-    """Add an adapter to the model based on the specified method and arguments."""
-
-    if adapter_name == "adapters":
-        raise NotImplementedError("Find the parameters")  # TODO
-        # return
-
-    if adapter_name == "prefix":
-        raise NotImplementedError("Find the parameters")
-        return adapters.PrefixTuningConfig()
-
-    if adapter_name == "lora":
-        # raise NotImplementedError("Find the parameters")
-        return adapters.LoRAConfig(
-            r=16,
-        )
-
-    if adapter_name == "mam":
-        raise NotImplementedError("Find the parameters")
-        return adapters.MAMConfig()
-
-    raise ValueError(f"Invalid adapter method: {adapter_name}")
 
 if __name__ == "__main__":
     app()
