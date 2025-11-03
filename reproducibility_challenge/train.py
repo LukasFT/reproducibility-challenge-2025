@@ -8,20 +8,21 @@ import transformers
 
 
 def train_adapters_model(
-    adapter_args: adapters.AdapterConfig,
+    adapter_config: adapters.AdapterConfig,
     dataset: datasets.Dataset,
     dataset_meta: dict,
     output_dir: Path,
-    model_id: str,
+    model_head_id: str,
     seed: int = 42,
 ) -> tuple[transformers.AutoModelForSequenceClassification, dict]:
     _set_seed(seed)
 
     model = adapters.AutoAdapterModel.from_pretrained("roberta-base")
 
-    model.add_classification_head(model_id, num_labels=len(dataset_meta["label_map"]))
-
-    adapters.setup_adapter_training(model, adapter_args, model_id)
+    model.add_classification_head(model_head_id, num_labels=len(dataset_meta["label_map"]))
+    model.add_adapter(model_head_id, config=adapter_config)
+    model.train_adapter(model_head_id)
+    model.set_active_adapters(model_head_id)
 
     args = transformers.TrainingArguments(
         num_train_epochs=10,
@@ -128,5 +129,3 @@ def _compute_metrics(eval_pred):  # noqa: ANN001, ANN202
     preds = logits.argmax(-1)
     acc = (preds == labels).astype(float).mean().item()
     return {"accuracy": acc}
-
-

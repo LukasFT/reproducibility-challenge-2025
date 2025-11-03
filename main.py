@@ -5,13 +5,13 @@ Usage:
 """
 
 # noqa: ANN201
+import datetime
 from pathlib import Path
 
-import pandas as pd
-import datetime
-import typer
-import torch
 import adapters
+import pandas as pd
+import torch
+import typer
 
 from reproducibility_challenge.data import load_data
 from reproducibility_challenge.train import train_adapters_model, train_full_model
@@ -21,35 +21,25 @@ app = typer.Typer()
 
 def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
     """Add an adapter to the model based on the specified method and arguments."""
-
     if adapter_name == "adapters":
-        raise NotImplementedError("Find the parameters")  # TODO
-        # return
-
+        # FFN
+        return adapters.AdapterConfig.load("pfeiffer", reduction_factor=16)
     if adapter_name == "prefix":
-        raise NotImplementedError("Find the parameters")
         return adapters.PrefixTuningConfig()
-
     if adapter_name == "lora":
-        # raise NotImplementedError("Find the parameters")
-        return adapters.LoRAConfig(
-            r=16,
-        )
-
+        return adapters.LoRAConfig(r=16)
     if adapter_name == "mam":
-        raise NotImplementedError("Find the parameters")
         return adapters.MAMConfig()
-
     raise ValueError(f"Invalid adapter method: {adapter_name}")
 
 
 @app.command()
 def table2(
     tasks: list[str] = typer.Option(["mnli", "sst2"], help="Tasks to run."),
-    methods: list[str] = typer.Option(["full", "adapters", "prefix", "lora", "mam"], help="Methods to run."),
+    methods: list[str] = typer.Option(["adapters", "prefix", "lora", "mam", "full"], help="Methods to run."),
     n_repeats: int = typer.Option(5, help="Number of repeats per task/method."),
     base_output_dir: Path = typer.Option("./data/results", help="Base output directory."),
-    start_seed: int = typer.Option(42, help="Starting random seed.")
+    start_seed: int = typer.Option(42, help="Starting random seed."),
 ) -> None:
     start_time = datetime.datetime.now()
     seeds = [start_seed + i for i in range(n_repeats)]  # Different seed per repeat
@@ -82,8 +72,8 @@ def table2(
                     )
                 else:
                     model, model_meta = train_adapters_model(
-                        adapter_args=_get_adapter_config(method),
-                        model_id=model_id,
+                        adapter_config=_get_adapter_config(method),
+                        model_head_id=model_id,
                         dataset=data,
                         dataset_meta=data_meta,
                         output_dir=output_dir,
@@ -110,7 +100,6 @@ def _summarize_results(base_output_dir: Path, start_time: datetime.datetime, res
     print(f"Results saved to: {save_to}")
     print(results_df)
     return results_df
-
 
 
 if __name__ == "__main__":
