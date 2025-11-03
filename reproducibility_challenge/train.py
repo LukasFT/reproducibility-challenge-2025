@@ -17,12 +17,22 @@ def train_adapters_model(
 ) -> tuple[transformers.AutoModelForSequenceClassification, dict]:
     _set_seed(seed)
 
+    print("Init adapter model...")
     model = adapters.AutoAdapterModel.from_pretrained("roberta-base")
 
+    print("Adding adapter and classification head...")
     model.add_classification_head(model_head_id, num_labels=len(dataset_meta["label_map"]))
+
+    print("Adding adapter ")
     model.add_adapter(model_head_id, config=adapter_config)
+
+    print("Freezing model parameters...")
     model.freeze_model(True)  # noqa: FBT003
+
+    print("Activating adapter...")
     model.train_adapter(model_head_id)
+
+    print("Setting active adapters...")
     model.set_active_adapters(model_head_id)
 
     args = transformers.TrainingArguments(
@@ -44,10 +54,6 @@ def train_adapters_model(
         dataloader_pin_memory=True if torch.cuda.is_available() else False,
         output_dir=str(output_dir),
     )
-
-    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    total_params = sum(p.numel() for p in model.parameters())
-    print(f"Trainable parameters: {trainable_params} / {total_params} ({trainable_params / total_params:.2%})")
 
     trainer = adapters.AdapterTrainer(
         model=model,
