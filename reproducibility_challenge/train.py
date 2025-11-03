@@ -8,7 +8,7 @@ import transformers
 
 
 def train_adapters_model(
-    adapter_name: str,
+    adapter_args: adapters.AdapterConfig,
     dataset: datasets.Dataset,
     dataset_meta: dict,
     output_dir: Path,
@@ -131,25 +131,3 @@ def _compute_metrics(eval_pred):  # noqa: ANN001, ANN202
     return {"accuracy": acc}
 
 
-def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
-    """Add an adapter to the model based on the specified method and arguments."""
-
-    if adapter_name == "adapters":
-        raise NotImplementedError("Find the parameters")  # TODO
-        # return
-
-    if adapter_name == "prefix":
-        raise NotImplementedError("Find the parameters")
-        return adapters.PrefixTuningConfig()
-
-    if adapter_name == "lora":
-        # raise NotImplementedError("Find the parameters")
-        return adapters.LoRAConfig(
-            r=16,
-        )
-
-    if adapter_name == "mam":
-        raise NotImplementedError("Find the parameters")
-        return adapters.MAMConfig()
-
-    raise ValueError(f"Invalid adapter method: {adapter_name}")
