@@ -22,8 +22,7 @@ app = typer.Typer()
 def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
     """Add an adapter to the model based on the specified method and arguments."""
     if adapter_name == "adapters":
-        # FFN
-        return adapters.AdapterConfig.load("pfeiffer", reduction_factor=16)
+        return adapters.DoubleSeqBnConfig()
     if adapter_name == "prefix":
         return adapters.PrefixTuningConfig()
     if adapter_name == "lora":
