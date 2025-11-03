@@ -55,6 +55,9 @@ def train_adapters_model(
         output_dir=str(output_dir),
     )
 
+    print("Model adapter summary")
+    print(model.adapter_summary())
+
     trainer = adapters.AdapterTrainer(
         model=model,
         args=args,
