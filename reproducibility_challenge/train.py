@@ -45,6 +45,10 @@ def train_adapters_model(
         output_dir=str(output_dir),
     )
 
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total_params = sum(p.numel() for p in model.parameters())
+    print(f"Trainable parameters: {trainable_params} / {total_params} ({trainable_params / total_params:.2%})")
+
     trainer = adapters.AdapterTrainer(
         model=model,
         args=args,
