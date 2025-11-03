@@ -21,8 +21,8 @@ def train_adapters_model(
 
     model.add_classification_head(model_head_id, num_labels=len(dataset_meta["label_map"]))
     model.add_adapter(model_head_id, config=adapter_config)
-    model.train_adapter(model_head_id)
     model.freeze_model(True)  # noqa: FBT003
+    model.train_adapter(model_head_id)
     model.set_active_adapters(model_head_id)
 
     args = transformers.TrainingArguments(
