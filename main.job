@@ -42,5 +42,5 @@ apptainer exec --nv $BINDINGS /opt/itu/containers/pytorchtransformers/pytorch-24
     python -m pip install --upgrade pip
     pip install -r hpc-requirements.txt
     echo "Dependencies installed. Running script"
-    python -u -m main
+    python -u -m main --methods lora
 '
