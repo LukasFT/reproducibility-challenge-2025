@@ -66,8 +66,8 @@ def train_adapters_model(
         compute_metrics=_compute_metrics,
     )
 
-    # print("Starting training...")
-    # trainer.train()
+    print("Starting training...")
+    trainer.train()
 
     print("Evaluating model...")
     metrics = trainer.evaluate()
