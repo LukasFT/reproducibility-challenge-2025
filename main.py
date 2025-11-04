@@ -57,20 +57,20 @@ def table2(
         for method in methods:
             print(f"--- Method: {method} ---")
             for repnum, seed in enumerate(seeds, start=1):
-                model_id = f"{task}-{method}-rep{repnum}"
+                model_id = f"{task}-{method}-rep{seed}"
                 output_dir = Path(base_output_dir) / model_id
                 print(f"Repeat {repnum}/{n_repeats}")
                 print(f"Output dir: {output_dir}")
 
                 if method == "full":
-                    model, model_meta = train_full_model(
+                    model, model_metrics = train_full_model(
                         dataset=data,
                         dataset_meta=data_meta,
                         output_dir=output_dir,
                         seed=seed,
                     )
                 else:
-                    model, model_meta = train_adapters_model(
+                    model, model_metrics = train_adapters_model(
                         adapter_config=_get_adapter_config(method),
                         model_head_id=model_id,
                         dataset=data,
@@ -79,7 +79,16 @@ def table2(
                         seed=seed,
                     )
 
-                results.append({"task": task, "method": method, "repnum": repnum, **model_meta["metrics"]})
+                results.append(
+                    {
+                        "task": task,
+                        "method": method,
+                        "repnum": repnum,
+                        "seed": seed,
+                        "model_id": model_id,
+                        **model_metrics,
+                    }
+                )
 
                 print("=== Summary so far ===")
                 _summarize_results(base_output_dir, start_time, results)
