@@ -5,6 +5,7 @@ import datasets
 import numpy as np
 import torch
 import transformers
+import datetime
 
 
 def train_adapters_model(
@@ -67,10 +68,17 @@ def train_adapters_model(
     )
 
     print("Starting training...")
+    train_start_time = datetime.datetime.now()
     trainer.train()
+    train_end_time = datetime.datetime.now()
 
     print("Evaluating model...")
+    eval_start_time = datetime.datetime.now()
     metrics = trainer.evaluate()
+    eval_end_time = datetime.datetime.now()
+
+    metrics["train_time_seconds"] = (train_end_time - train_start_time).total_seconds()
+    metrics["eval_time_seconds"] = (eval_end_time - eval_start_time).total_seconds()
 
     # Save final adapter or full model for reuse in evaluation
     output_dir_final = Path(output_dir) / "final"
@@ -121,10 +129,17 @@ def train_full_model(
     )
 
     print("Starting training...")
+    train_start_time = datetime.datetime.now()
     trainer.train()
+    train_end_time = datetime.datetime.now()
 
     print("Evaluating model...")
+    eval_start_time = datetime.datetime.now()
     metrics = trainer.evaluate()
+    eval_end_time = datetime.datetime.now()
+
+    metrics["train_time_seconds"] = (train_end_time - train_start_time).total_seconds()
+    metrics["eval_time_seconds"] = (eval_end_time - eval_start_time).total_seconds()
 
     output_dir_final = Path(output_dir) / "final"
     model.save_pretrained(str(output_dir_final))
