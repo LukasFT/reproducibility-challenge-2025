@@ -20,22 +20,60 @@ app = typer.Typer()
 
 
 def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
-    """Add an adapter to the model based on the specified method and arguments."""
-    if adapter_name == "adapters":
-        return adapters.DoubleSeqBnConfig()
-    if adapter_name == "prefix":
-        return adapters.PrefixTuningConfig()
-    if adapter_name == "lora":
-        return adapters.LoRAConfig(r=16)
-    if adapter_name == "mam":
-        return adapters.MAMConfig()
+    """Budget-match all methods to ~0.47% (~590k params) on RoBERTa-base (124.6M)."""
+    d = 768      # hidden size for roberta-base
+    L = 12       # number of layers
+
+    if adapter_name == "adapters":  # Houlsby (sequential, attn+ffn)
+        # r ≈ 16  -> ~589,824 params total (4*L*d*r)
+        return adapters.DoubleSeqBnConfig(
+            reduction_factor=d / 16,   # r = d / reduction_factor
+            init_weights="houlsby",
+        )
+
+    if adapter_name == "prefix":  # Prefix Tuning (budget-matched)
+        # flat=True removes the heavy MLP reparam that caused your ~8% count
+        # P=30 -> ~552,960 params (~0.44%); use 32 if you want ~0.49%
+        return adapters.PrefixTuningConfig(
+            prefix_length=32,
+            flat=True,
+        )
+
+    if adapter_name == "lora":  # LoRA (your baseline already ~0.47%)
+        return adapters.LoRAConfig(
+            r=16,
+            alpha=32,
+            dropout=0.1,
+            init_weights="lora",
+        )
+
+    if adapter_name == "mam":  # MAM = Prefix(30, flat) + Parallel FFN Adapter (r=2, s=4)
+        return adapters.MAMConfig(
+            prefix_tuning=adapters.PrefixTuningConfig(
+                prefix_length=30,
+                flat=True,
+            ),
+            adapter=adapters.ParBnConfig(
+                reduction_factor=d / 2,   # r_ffn = 2
+                is_parallel=True,
+                scaling=4.0,              # Scaled PA
+                init_weights="mam_adapter",
+            ),
+        )
+
     raise ValueError(f"Invalid adapter method: {adapter_name}")
 
 
 @app.command()
 def table2(
     tasks: list[str] = typer.Option(["mnli", "sst2"], help="Tasks to run."),
-    methods: list[str] = typer.Option(["adapters", "prefix", "lora", "mam", "full"], help="Methods to run."),
+    methods: list[str] = typer.Option([
+        "adapters", 
+        "prefix", 
+        "lora", 
+        "mam", 
+        # "full",
+    ], help="Methods to run."),
     n_repeats: int = typer.Option(5, help="Number of repeats per task/method."),
     base_output_dir: Path = typer.Option("./data/results", help="Base output directory."),
     start_seed: int = typer.Option(42, help="Starting random seed."),
@@ -46,17 +84,18 @@ def table2(
 
     print("Using device:", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
 
-    for task in tasks:
-        print(f"=== Task: {task} ===")
+    for repnum, seed in enumerate(seeds, start=1):
+        print(f"=== Repeat {repnum}/{n_repeats} (seed={seed}) ===")
+        for task in tasks:
+            print(f"=== Task: {task} ===")
 
-        data, data_meta = load_data(task)
+            data, data_meta = load_data(task)
 
-        print("Num train samples:", len(data["train"]))
-        print("Num validation samples:", len(data["validation"]))
+            print("Num train samples:", len(data["train"]))
+            print("Num validation samples:", len(data["validation"]))
 
-        for method in methods:
-            print(f"--- Method: {method} ---")
-            for repnum, seed in enumerate(seeds, start=1):
+            for method in methods:
+                print(f"--- Method: {method} ---")
                 model_id = f"{task}-{method}-rep{seed}"
                 output_dir = Path(base_output_dir) / model_id
                 print(f"Repeat {repnum}/{n_repeats}")
@@ -106,7 +145,8 @@ def _summarize_results(base_output_dir: Path, start_time: datetime.datetime, res
         save_to.unlink()
     results_df.to_csv(save_to, index=False)
     print(f"Results saved to: {save_to}")
-    print(results_df)
+    with pd.option_context("display.max_rows", None, "display.max_columns", None):
+        print(results_df)
     return results_df
 
 
