@@ -1,0 +1,7 @@
+typer
+adapters
+numpy
+pandas
+transformers
+datasets
+accelerate

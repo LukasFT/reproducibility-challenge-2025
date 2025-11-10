@@ -5,24 +5,36 @@ import datasets
 import numpy as np
 import torch
 import transformers
+import datetime
 
 
 def train_adapters_model(
-    adapter_name: str,
+    adapter_config: adapters.AdapterConfig,
     dataset: datasets.Dataset,
     dataset_meta: dict,
     output_dir: Path,
-    model_id: str,
+    model_head_id: str,
     seed: int = 42,
 ) -> tuple[transformers.AutoModelForSequenceClassification, dict]:
     _set_seed(seed)
 
-    adapter_args = _get_adapter_config(adapter_name)
+    print("Init adapter model...")
     model = adapters.AutoAdapterModel.from_pretrained("roberta-base")
 
-    model.add_classification_head(model_id, num_labels=len(dataset_meta["label_map"]))
+    print("Adding adapter and classification head...")
+    model.add_classification_head(model_head_id, num_labels=len(dataset_meta["label_map"]))
 
-    adapters.setup_adapter_training(model, adapter_args, model_id)
+    print("Adding adapter ")
+    model.add_adapter(model_head_id, config=adapter_config)
+
+    print("Freezing model parameters...")
+    model.freeze_model(True)  # noqa: FBT003
+
+    print("Activating adapter...")
+    model.train_adapter(model_head_id)
+
+    print("Setting active adapters...")
+    model.set_active_adapters(model_head_id)
 
     args = transformers.TrainingArguments(
         num_train_epochs=10,
@@ -44,6 +56,9 @@ def train_adapters_model(
         output_dir=str(output_dir),
     )
 
+    print("Model adapter summary")
+    print(model.adapter_summary())
+
     trainer = adapters.AdapterTrainer(
         model=model,
         args=args,
@@ -53,10 +68,17 @@ def train_adapters_model(
     )
 
     print("Starting training...")
+    train_start_time = datetime.datetime.now()
     trainer.train()
+    train_end_time = datetime.datetime.now()
 
     print("Evaluating model...")
+    eval_start_time = datetime.datetime.now()
     metrics = trainer.evaluate()
+    eval_end_time = datetime.datetime.now()
+
+    metrics["train_time_seconds"] = (train_end_time - train_start_time).total_seconds()
+    metrics["eval_time_seconds"] = (eval_end_time - eval_start_time).total_seconds()
 
     # Save final adapter or full model for reuse in evaluation
     output_dir_final = Path(output_dir) / "final"
@@ -107,10 +129,17 @@ def train_full_model(
     )
 
     print("Starting training...")
+    train_start_time = datetime.datetime.now()
     trainer.train()
+    train_end_time = datetime.datetime.now()
 
     print("Evaluating model...")
+    eval_start_time = datetime.datetime.now()
     metrics = trainer.evaluate()
+    eval_end_time = datetime.datetime.now()
+
+    metrics["train_time_seconds"] = (train_end_time - train_start_time).total_seconds()
+    metrics["eval_time_seconds"] = (eval_end_time - eval_start_time).total_seconds()
 
     output_dir_final = Path(output_dir) / "final"
     model.save_pretrained(str(output_dir_final))
@@ -129,27 +158,3 @@ def _compute_metrics(eval_pred):  # noqa: ANN001, ANN202
     preds = logits.argmax(-1)
     acc = (preds == labels).astype(float).mean().item()
     return {"accuracy": acc}
-
-
-def _get_adapter_config(adapter_name: str) -> adapters.AdapterConfig:
-    """Add an adapter to the model based on the specified method and arguments."""
-
-    if adapter_name == "adapters":
-        raise NotImplementedError("Find the parameters")  # TODO
-        # return
-
-    if adapter_name == "prefix":
-        raise NotImplementedError("Find the parameters")
-        return adapters.PrefixTuningConfig()
-
-    if adapter_name == "lora":
-        # raise NotImplementedError("Find the parameters")
-        return adapters.LoRAConfig(
-            r=16,
-        )
-
-    if adapter_name == "mam":
-        raise NotImplementedError("Find the parameters")
-        return adapters.MAMConfig()
-
-    raise ValueError(f"Invalid adapter method: {adapter_name}")
