@@ -230,3 +230,4 @@ data/**/*
 !data/.gitkeep
 !data/huggingface-cache
 !data/huggingface-cache/.gitkeep
+!data/main_results.csv
