@@ -4,34 +4,25 @@ Seminars in Data Science 2025, Group F
 
 License: MIT
 
-
-## Getting Started
-
-Pre-requisites:
-
-- Docker
-- VS Code
-- DevContainer Extension
-
 ## Running scripts
+
+We recomend running the script with Docker. 
 
 To reproduce the study, run:
 ```bash
-python -m main
+docker compose run -it app python -m main
 ```
 
 For more help, run:
 ```bash
-python -m main --help
+docker compose run -it app python -m main --help
 ```
 
 
-## Developing
+## Understanding the code
 
-Install a package:
+The code can be run using `main.py`, which relies on `reproducibility_challenge/data.py` to load the data using [HuggingFace datasets](https://huggingface.co/docs/datasets/en/index), and on `reproducibility_challenge/train.py` to train the model according to the [AdaptersHub documentation](https://docs.adapterhub.ml/) using the parameters given in `_get_adapter_config` of `main.py`. The function `_compute_metrics` in `train.py` computes the accuracy as the proportion of correct predictions. Results are saved in `main_results.csv` and used in this report to compare with Table 2 from the paper.
 
-```bash
-uv add [--dev] <package>
-```
+To run the job on the HPC cluster, we defined `main.job`. We have committed the final results to `data/main_results.csv`, which are analyzed using `notebooks/main_analysis.ipynb`.
 
 
